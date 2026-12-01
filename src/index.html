@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuadrante anual</title>
+<style>
+:root{
+  --bg:#f3f5f9; --surface:#ffffff; --ink:#1b2430; --muted:#66728a; --line:#dce2ec;
+  --field:rgba(255,255,255,.75); --accent:#2f6db5; --navy:#1b4486; --red:#9b1c2e; --danger:#c0392b;
+  --blue:#2f6db5; --blue-ink:#ffffff;
+  --celeste:#8fdcf7; --celeste-ink:#0b3a4d;
+  --row-prev:#d9ebfa; --row-comp:#9cc4ee; --note:#14b8a6; --cell:#f6f8fb;
+  --nac:#ffd84d; --nac-bg:#fff4bf; --cat:#4fd1a5; --cat-bg:#cdf3e6; --loc:#d2a8ff; --loc-bg:#e9dcff;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#11151b; --surface:#1a212b; --ink:#e7ecf3; --muted:#93a0b5; --line:#2b3544;
+    --field:rgba(0,0,0,.28); --accent:#6aa5e8; --navy:#2a5aa3; --red:#a8283b; --danger:#ff7b6b;
+    --blue:#3a78c0; --celeste:#7bd3f0; --celeste-ink:#06303f;
+    --row-prev:#213a55; --row-comp:#2f5f94; --cell:#222b37;
+    --nac-bg:#4a4116; --cat-bg:#14453a; --loc-bg:#3d3160;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tl{justify-self:start}
+.tr{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.yearbox{display:flex;align-items:center;justify-content:center;gap:8px}
+.yearbox button,#ySel{border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:800}
+.yearbox button{font-size:22px;padding:6px 16px;line-height:1.1}
+.yearbox button#yToday{font-size:18px;padding:9px 20px}
+.yearbox button:hover,#ySel:hover{filter:brightness(1.12)}
+#ySel{font-size:32px;padding:2px 12px;text-align:center}
+#ySel option{color:#1b2430;background:#fff;font-size:16px}
+@media (max-width:1000px){.top{grid-template-columns:1fr}.tl,.tr{justify-self:center;justify-content:center}}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.spacer{flex:1}
+.status{color:var(--muted);font-size:12px}
+.status b{color:var(--ink);font-weight:600}
+#banner{margin:12px 16px 0;padding:10px 14px;border-radius:10px;background:#fff4d6;color:#5c4300;border:1px solid #ecd28a;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (prefers-color-scheme:dark){#banner{background:#3a3016;color:#f3dfa0;border-color:#5b4a1b}}
+#banner[hidden]{display:none}
+.main{display:grid;grid-template-columns:340px minmax(0,590px) minmax(0,450px);grid-template-areas:"fest cal side";justify-content:center;gap:16px;padding:16px;align-items:start}
+#festCard{grid-area:fest}.cal{grid-area:cal}.side{grid-area:side}
+@media (max-width:1500px){.main{grid-template-columns:340px minmax(0,590px);grid-template-areas:"fest cal" "side side"}.side{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));align-items:start}}
+@media (max-width:1000px){.main{grid-template-columns:minmax(0,640px);grid-template-areas:"cal" "side" "fest"}.side{display:flex!important}}
+.brush{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.brush .lbl{color:var(--muted);font-size:11px;margin-right:2px;width:100%}
+.chip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 8px 2px 2px;font-size:11px}
+.chip.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.sw{display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;font-style:normal}
+.sw.blue{background:var(--blue);color:var(--blue-ink)}
+.sw.inc{background:var(--celeste);color:var(--celeste-ink)}
+.sw.red{background:var(--red);color:#fff}
+.sw.none{background:var(--cell);color:var(--muted);border:1px solid var(--line)}
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:440px){.months{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.months.painting{touch-action:none;user-select:none;cursor:crosshair}
+.month{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 6px 7px}
+.month h3{margin:0 0 4px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dow{font-size:8.5px;text-align:center;color:var(--muted);font-weight:600}
+.blank{display:block}
+.day{position:relative;height:20px;border:0;border-radius:4px;background:var(--cell);font-size:10px;font-weight:600;padding:0;min-width:0}
+.day:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.day.blue{background:var(--blue);color:var(--blue-ink)}
+.day.red{background:var(--red);color:#fff}
+.day.inc{background:var(--celeste);color:var(--celeste-ink)}
+.day.coded{font-size:8.5px;font-weight:700;letter-spacing:-.3px}
+.day.lblue{background:var(--row-prev);color:var(--ink);box-shadow:inset 0 0 0 1px var(--blue)}
+.day.f-nac,.day.f-cat,.day.f-loc{padding-bottom:5px}
+.day.f-nac::after,.day.f-cat::after,.day.f-loc::after{content:"";position:absolute;left:2px;right:2px;bottom:1px;height:4px;border-radius:2px;box-shadow:0 0 0 .5px rgba(0,0,0,.35)}
+.day.f-nac::after{background:var(--nac)}
+.day.f-cat::after{background:var(--cat)}
+.day.f-loc::after{background:var(--loc)}
+.day.today{outline:2px solid var(--ink);outline-offset:1px;z-index:1}
+.day.note::before{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 6px 6px 0;border-color:transparent var(--note) transparent transparent;border-top-right-radius:4px}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2,.card summary{margin:0 0 10px;font-size:14px;font-weight:700}
+.card summary{cursor:pointer;margin-bottom:0}
+details[open]>summary{margin-bottom:10px}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;color:var(--muted);font-weight:600;text-align:left;padding:4px 6px}
+td{padding:4px 6px}
+.bal td,.bal th{text-align:center}
+.bal td:first-child,.bal th:first-child{text-align:left}
+.bal input{width:64px;text-align:center}
+input[type=number],input[type=text],input[type=date],select{border:1px solid var(--line);background:var(--field);border-radius:6px;padding:4px 6px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
+.q{font-weight:700}
+.q.neg{color:var(--danger)}
+.totals{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+.bal .chrow td{border-top:1px solid var(--line);padding-top:8px}
+.mut{color:var(--muted);font-size:11px}
+.big{border-radius:10px;padding:10px 12px;background:var(--cell);border:1px solid var(--line)}
+.big span{display:block;font-size:11px;color:var(--muted)}
+.big b{font-size:26px;line-height:1.1}
+.big.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.big.navy span{color:rgba(255,255,255,.8)}
+.big small{display:block;font-size:11px;color:var(--muted)}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.comp{table-layout:fixed}
+.comp th:nth-child(1){width:34%}
+.comp th:nth-child(4){width:28px}
+.comp td{padding:3px}
+.comp input[type=date],.comp select{width:100%;font-size:11.5px;padding:4px 2px}
+.comp .mot{display:flex;gap:2px;align-items:center}
+.comp td input.otro{flex:1;width:100%;font-size:12px;padding:4px 4px}
+.comp .mot .del{font-size:15px;padding:2px 4px}
+.comp input[type=date]:disabled{opacity:.6}
+.comp tr.r-prev td{background:var(--row-prev)}
+.comp tr.r-comp td{background:var(--row-comp)}
+.comp tr.moved td{opacity:.5}
+.comp tr td:first-child{border-radius:8px 0 0 8px}
+.comp tr td:last-child{border-radius:0 8px 8px 0}
+.del{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;padding:4px 5px;border-radius:6px}
+.del svg{display:block}
+.del:hover{color:var(--danger);background:var(--field)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+.empty{color:var(--muted);font-size:12px;padding:8px 4px}
+.fest-head,.fest-item{display:grid;grid-template-columns:72px 1fr 26px;gap:6px;align-items:center}
+.fest-head{font-size:10px;color:var(--muted);font-weight:600;padding-bottom:4px}
+.fest-list{display:flex;flex-direction:column;gap:4px}
+.fest-item .d{font-size:12px;color:var(--muted)}
+.fest-item input[type=text]{font-size:12px;width:100%}
+.fest-item.t-nac input[type=text]{background:var(--nac-bg);border-color:var(--nac)}
+.fest-item.t-cat input[type=text]{background:var(--cat-bg);border-color:var(--cat)}
+.fest-item.t-loc input[type=text]{background:var(--loc-bg);border-color:var(--loc)}
+.fest-add{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px;align-items:center}
+.fest-add label{font-size:13px;display:flex;gap:6px;align-items:center}
+.fest-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}
+.fest-legend i{display:inline-block;width:14px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1.5px solid;box-shadow:inset 0 -3px 0 currentColor}
+.fest-legend .n i{background:var(--nac-bg);border-color:var(--nac);color:var(--nac)}
+.fest-legend .c i{background:var(--cat-bg);border-color:var(--cat);color:var(--cat)}
+.fest-legend .l i{background:var(--loc-bg);border-color:var(--loc);color:var(--loc)}
+.stat{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.stat:last-child{border:0}
+.pop{position:fixed;z-index:50;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px}
+.pop[hidden]{display:none}
+.pop-h{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:8px}
+.pop-h button{border:0;background:none;font-size:20px;line-height:1;color:var(--muted)}
+.codes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.code{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 6px 3px 3px;text-align:left;font-size:11px;line-height:1.2}
+.code.sel{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.code:hover{border-color:var(--accent)}
+.pop .line{display:flex;gap:6px;align-items:center;margin-top:10px}
+.pop .line input[type=text]{flex:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:18px;width:min(560px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{margin:0 0 4px;font-size:16px}
+dialog p{margin:0 0 10px;color:var(--muted);font-size:12px}
+.bk-list{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.bk{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.bk small{color:var(--muted)}
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#1b2430;color:#fff;padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;font-size:13px}
+.toast button{background:none;border:0;color:#8fdcf7;font-weight:700}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.brush,#banner,#festCard,.row-actions,.del,#toasts,#pop,.noprint{display:none!important}
+  body{background:#fff;color:#000;font-size:11px}
+  .main{display:block;padding:0}
+  .months{grid-template-columns:repeat(4,1fr);gap:8px}
+  .month{break-inside:avoid;padding:6px}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .printtitle{display:block!important}
+}
+.printtitle{display:none;font-size:20px;font-weight:700;margin-bottom:6px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="tl status" id="status"></div>
+  <div class="yearbox">
+    <button id="yPrev" title="Año anterior">‹</button>
+    <select id="ySel" aria-label="Año"></select>
+    <button id="yNext" title="Año siguiente">›</button>
+    <button id="yToday">HOY</button>
+  </div>
+  <div class="tr">
+    <button class="btn" id="bUndo" title="Deshacer (Ctrl+Z)">Deshacer</button>
+    <button class="btn" id="bRedo" title="Rehacer (Ctrl+Y)">Rehacer</button>
+    <button class="btn" id="bFolder">Carpeta</button>
+    <button class="btn" id="bBackups">Copias</button>
+    <button class="btn" id="bExport">Exportar</button>
+    <button class="btn" id="bImport">Importar</button>
+    <button class="btn" id="bPrint">Imprimir</button>
+  </div>
+</header>
+
+<div id="banner" hidden></div>
+
+<main class="main">
+  <section class="card" id="festCard">
+    <h2>FESTIVOS DEL AÑO</h2>
+    <div id="festBody"></div>
+  </section>
+  <section class="cal">
+    <div class="printtitle" id="printTitle"></div>
+    <div class="brush" id="brush"></div>
+    <div class="months" id="months"></div>
+  </section>
+  <aside class="side">
+    <section class="card" id="comp"></section>
+    <section class="card" id="balances"></section>
+    <section class="card noprint" id="resumen"></section>
+  </aside>
+</main>
+
+<div class="pop" id="pop" hidden></div>
+
+<dialog id="dlgBk">
+  <h2>Copias de seguridad</h2>
+  <p id="bkInfo"></p>
+  <div class="bk-list" id="bkList"></div>
+  <div class="row-actions">
+    <button class="btn primary" id="bkNow">Hacer copia ahora</button>
+    <span class="spacer"></span>
+    <button class="btn" id="bkClose">Cerrar</button>
+  </div>
+</dialog>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<div id="toasts"></div>
+
+<script>
+'use strict';
+/* ============ Constantes ============ */
+const MAX_BACKUPS = 50;
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DOW = ['L','M','X','J','V','S','D'];
+const PRESETS = ['INC','PATRON'];
+const CODES = [
+  {c:'INC', n:()=>'Incidencia'},
+  {c:'AP-', n:y=>`Asuntos propios ${y-1}`},
+  {c:'V-',  n:y=>`Vacaciones ${y-1}`},
+  {c:'AP',  n:y=>`Asuntos propios ${y}`},
+  {c:'V',   n:y=>`Vacaciones ${y}`},
+  {c:'CH',  n:()=>'Compensación horaria'},
+  {c:'SS',  n:()=>'Semana Santa'},
+  {c:'NV',  n:()=>'Navidad'}
+];
+const SALDO_KEY = {'AP-':'APprev','V-':'Vprev','AP':'AP','V':'V'};
+
+/* ============ Utilidades ============ */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const key = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isDate = s => /^\d{4}-\d\d-\d\d$/.test(s||'');
+const fmt = n => Number.isInteger(n) ? String(n) : (Math.round(n*10)/10).toString();
+const uid = () => Math.random().toString(36).slice(2,10);
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const mkDate = k => new Date(+k.slice(0,4), +k.slice(5,7)-1, +k.slice(8));
+const fmtLong = k => cap(mkDate(k).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+const fmtShort = k => `${k.slice(8)}/${k.slice(5,7)} ${mkDate(k).toLocaleDateString('es-ES',{weekday:'short'})}`;
+const stamp = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
+const fmtTs = ts => new Date(ts).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'medium'});
+const TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+const swClass = c => c==='INC' ? 'inc' : 'blue';
+const codeName = (c,y) => (CODES.find(x=>x.c===c)||{n:()=>c}).n(y);
+
+function easter(y){
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),
+  g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,
+  m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  return new Date(y,mo-1,da);
+}
+const addDays = (d,n) => new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const dkey = d => key(d.getFullYear(),d.getMonth(),d.getDate());
+const natList = y => [[`${y}-01-01`,'Año Nuevo'],[`${y}-01-06`,'Epifanía del Señor'],[`${y}-05-01`,'Fiesta del Trabajo'],
+  [`${y}-08-15`,'Asunción de la Virgen'],[`${y}-10-12`,'Fiesta Nacional de España'],[`${y}-11-01`,'Todos los Santos'],
+  [`${y}-12-06`,'Día de la Constitución'],[`${y}-12-08`,'Inmaculada Concepción'],[`${y}-12-25`,'Navidad']];
+const catList = y => { const E=easter(y); return [[dkey(addDays(E,-2)),'Viernes Santo'],[dkey(addDays(E,1)),'Lunes de Pascua'],
+  [`${y}-06-24`,'San Juan'],[`${y}-09-11`,'Diada Nacional de Cataluña'],[`${y}-12-26`,'San Esteban']]; };
+const inferType = (y,k) => catList(y).some(x=>x[0]===k) ? 'cat' : (natList(y).some(x=>x[0]===k) ? 'nac' : '');
+
+/* ============ Estado y datos ============ */
+const S = {data:null, year:new Date().getFullYear(), brush:null, painting:false,
+           undo:[], redo:[], dir:null, dirOk:false, dirNeedsReconnect:false, idbOk:false, lastSave:null};
+
+const baseYear = () => ({festivos:{}, codes:{}, notes:{}, rows:[], saldos:{APprev:0,Vprev:0,AP:0,V:0}, initFest:false});
+function addNav(D,y){
+  for(const [d,n] of [[`${y}-12-24`,'Nochebuena'],[`${y}-12-31`,'Nochevieja']]) if(!(d in D.festivos)) D.festivos[d]={n,t:'',l:false};
+  D.initFest=true;
+}
+const newYear = y => { const D=baseYear(); addNav(D,y); return D; };
+const EMPTY = Object.freeze(baseYear());
+const newData = () => ({app:'cuadrante', version:1, updatedAt:null, settings:{autoCH:true}, years:{}});
+
+function normalize(d){
+  if(!d || typeof d!=='object' || typeof d.years!=='object' || d.years===null) throw new Error('Formato no válido');
+  d.settings = Object.assign({autoCH:true}, d.settings||{});
+  for(const y of Object.keys(d.years)){
+    const Y = d.years[y] || {};
+    const D = Object.assign(baseYear(), Y);
+    D.saldos = Object.assign({APprev:0,Vprev:0,AP:0,V:0}, Y.saldos||{});
+    for(const k of Object.keys(D.saldos)) D.saldos[k]=Math.max(0,Math.round(+D.saldos[k]||0));
+    D.rows = (Y.rows||[]).map(r=>{
+      const o=Object.assign({id:uid(),motivo:'',otro:false,trabajado:'',compensado:''},r);
+      if(o.prevision && !o.compensado){ o.compensado=o.prevision; o.auto_compensado=o.auto_prevision||o.autoCH||''; }
+      if(o.autoCH && !o.auto_compensado) o.auto_compensado=o.autoCH;
+      delete o.prevision; delete o.auto_prevision; delete o.autoCH;
+      return o;
+    });
+    for(const k of Object.keys(D.festivos)){
+      const v=D.festivos[k];
+      D.festivos[k] = typeof v==='string' ? {n:v,t:inferType(+y,k),l:false} : Object.assign({n:'',t:'',l:false},v);
+    }
+    if(!D.initFest) addNav(D,+y);
+    d.years[y]=D;
+  }
+  return d;
+}
+const ydr = y => S.data.years[y] || EMPTY;
+function yd(y){ if(!S.data.years[y]) S.data.years[y] = newYear(y); return S.data.years[y]; }
+function ensureYear(y){
+  if(!S.data.years[y]){ S.data.years[y]=newYear(y); return true; }
+  if(!S.data.years[y].initFest){ addNav(S.data.years[y],y); return true; }
+  return false;
+}
+const countCode = (y,c) => Object.values(ydr(y).codes).filter(x=>x===c).length;
+const quedan = (y,code) => (+ydr(y).saldos[SALDO_KEY[code]]||0) - countCode(y,code);
+
+/* ============ IndexedDB ============ */
+const idb = {
+  db:null,
+  open(){ return new Promise((res,rej)=>{
+    if(!window.indexedDB) return rej(new Error('Sin IndexedDB'));
+    const r = indexedDB.open('cuadrante-app',1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('backups',{keyPath:'ts'}); };
+    r.onsuccess = () => { this.db=r.result; res(); };
+    r.onerror = () => rej(r.error);
+  });},
+  tx(store,mode,fn){ return new Promise((res,rej)=>{
+    const t=this.db.transaction(store,mode); const rq=fn(t.objectStore(store));
+    t.oncomplete=()=>res(rq&&rq.result); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error);
+  });},
+  get(k){ return this.db ? this.tx('kv','readonly',s=>s.get(k)) : Promise.resolve(null); },
+  set(k,v){ return this.db ? this.tx('kv','readwrite',s=>s.put(v,k)) : Promise.resolve(); },
+  putBk(o){ return this.db ? this.tx('backups','readwrite',s=>s.put(o)) : Promise.resolve(); },
+  allBk(){ return this.db ? this.tx('backups','readonly',s=>s.getAll()) : Promise.resolve([]); },
+  keysBk(){ return this.db ? this.tx('backups','readonly',s=>s.getAllKeys()) : Promise.resolve([]); },
+  delBk(ts){ return this.db ? this.tx('backups','readwrite',s=>s.delete(ts)) : Promise.resolve(); }
+};
+
+/* ============ Carpeta (File System Access API) ============ */
+const hasFS = !!window.showDirectoryPicker;
+async function dirPerm(h, ask){
+  const o={mode:'readwrite'};
+  if((await h.queryPermission(o))==='granted') return true;
+  if(ask && (await h.requestPermission(o))==='granted') return true;
+  return false;
+}
+async function dirReadMain(){
+  try{ const fh=await S.dir.getFileHandle('cuadrante.json'); return await (await fh.getFile()).text(); }
+  catch(e){ if(e.name==='NotFoundError') return null; throw e; }
+}
+async function dirWrite(name,text,sub){
+  let d=S.dir; if(sub) d=await d.getDirectoryHandle(sub,{create:true});
+  const fh=await d.getFileHandle(name,{create:true}); const w=await fh.createWritable(); await w.write(text); await w.close();
+}
+async function dirBackupNames(){
+  const d=await S.dir.getDirectoryHandle('copias',{create:true}); const names=[];
+  for await (const [n,h] of d.entries()) if(h.kind==='file' && /^cuadrante_.*\.json$/.test(n)) names.push(n);
+  return names.sort();
+}
+async function dirPrune(){
+  const names=await dirBackupNames(); const d=await S.dir.getDirectoryHandle('copias',{create:true});
+  while(names.length>MAX_BACKUPS) await d.removeEntry(names.shift());
+}
+
+/* ============ Guardado y copias ============ */
+let saveTimer=null;
+function scheduleSave(){ setStatus('Guardando…'); clearTimeout(saveTimer); saveTimer=setTimeout(saveNow,150); }
+async function saveNow(){
+  clearTimeout(saveTimer); saveTimer=null;
+  S.data.updatedAt = new Date().toISOString();
+  const json = JSON.stringify(S.data,null,2);
+  let err=null;
+  try{ await idb.set('data',json); }catch(e){ err='navegador'; }
+  if(S.dir && S.dirOk){
+    try{ await dirWrite('cuadrante.json',json); }
+    catch(e){ S.dirOk=false; S.dirNeedsReconnect=true; err='carpeta'; showBanner(); }
+  }
+  S.lastSave=new Date(); setStatus(err?`Error al guardar en ${err}`:null);
+}
+async function backupNow(json,label){
+  const ts=Date.now();
+  try{
+    await idb.putBk({ts,label,json});
+    const keys=(await idb.keysBk()).sort((a,b)=>a-b);
+    while(keys.length>MAX_BACKUPS) await idb.delBk(keys.shift());
+  }catch(e){ console.warn('Copia en navegador',e); }
+  if(S.dir && S.dirOk){
+    try{ await dirWrite(`cuadrante_${stamp(new Date(ts))}.json`,json,'copias'); await dirPrune(); }
+    catch(e){ console.warn('Copia en carpeta',e); }
+  }
+}
+function setStatus(msg){
+  const el=$('#status');
+  const where = S.dir ? (S.dirOk ? `Carpeta <b>${esc(S.dir.name)}</b>` : 'Carpeta <b>desconectada</b>') : 'Solo en este navegador';
+  const t = S.lastSave ? ` · guardado ${pad(S.lastSave.getHours())}:${pad(S.lastSave.getMinutes())}` : '';
+  el.innerHTML = msg ? esc(msg) : `${where}${t}`;
+}
+function showBanner(){
+  const b=$('#banner');
+  if(S.dir && S.dirNeedsReconnect){
+    b.hidden=false;
+    b.innerHTML = `<span>El navegador necesita que vuelvas a autorizar la carpeta <b>${esc(S.dir.name)}</b>. Mientras tanto se guarda solo en el navegador.</span><button class="btn primary" id="bReconnect">Reconectar carpeta</button>`;
+    $('#bReconnect').onclick = reconnectFolder;
+  } else if(!hasFS){
+    b.hidden=false;
+    b.innerHTML = `<span>Este navegador no permite guardar en una carpeta. Los datos y las 50 copias se guardan dentro del navegador. Usa <b>Exportar</b> de vez en cuando, o abre el archivo con Chrome/Edge.</span>`;
+  } else if(!S.dir){
+    b.hidden=false;
+    b.innerHTML = `<span>Para que el JSON y las copias queden en una carpeta de tu ordenador, pulsa <b>Carpeta</b> y elige una (mejor una subcarpeta, p. ej. Documentos/Cuadrante).</span><button class="btn" id="bDismiss">Más tarde</button>`;
+    $('#bDismiss').onclick = ()=>{ b.hidden=true; try{sessionStorage.setItem('noBanner','1')}catch(e){} };
+    try{ if(sessionStorage.getItem('noBanner')) b.hidden=true; }catch(e){}
+  } else b.hidden=true;
+}
+async function pickFolder(){
+  if(!hasFS) return toast('Tu navegador no admite elegir carpeta. Usa Chrome o Edge.');
+  let h; try{ h=await showDirectoryPicker({mode:'readwrite',id:'cuadrante'}); }catch(e){ return; }
+  S.dir=h; S.dirOk=true; S.dirNeedsReconnect=false;
+  try{ await idb.set('dir',h); }catch(e){}
+  try{
+    const txt=await dirReadMain();
+    if(txt){
+      if(confirm('La carpeta ya contiene un cuadrante.json.\n\nAceptar = cargarlo (se hace antes una copia de lo actual)\nCancelar = sobrescribirlo con lo que tienes ahora')){
+        await backupNow(JSON.stringify(S.data,null,2),'antes de cargar carpeta');
+        S.data=normalize(JSON.parse(txt)); S.undo=[]; S.redo=[];
+      }
+    }
+  }catch(e){ toast('No pude leer la carpeta: '+e.message); }
+  await saveNow(); await backupNow(JSON.stringify(S.data,null,2),'conexión carpeta');
+  showBanner(); renderAll(); toast('Carpeta conectada. Se guarda ahí y en el navegador.');
+}
+async function reconnectFolder(){
+  try{
+    if(!(await dirPerm(S.dir,true))) return toast('Permiso denegado.');
+    S.dirOk=true; S.dirNeedsReconnect=false;
+    const txt=await dirReadMain();
+    if(txt){
+      const fd=normalize(JSON.parse(txt));
+      const localNewer = S.data.updatedAt && fd.updatedAt && S.data.updatedAt>fd.updatedAt;
+      if(!localNewer || !confirm('Los datos del navegador son más recientes que los de la carpeta.\n\nAceptar = usar los del navegador\nCancelar = usar los de la carpeta')){
+        if(JSON.stringify(fd.years)!==JSON.stringify(S.data.years)){
+          await backupNow(JSON.stringify(S.data,null,2),'antes de reconectar');
+          S.data=fd; S.undo=[]; S.redo=[];
+        }
+      }
+    }
+    await saveNow(); await backupNow(JSON.stringify(S.data,null,2),'apertura');
+    showBanner(); renderAll(); toast('Carpeta reconectada.');
+  }catch(e){ toast('Error al reconectar: '+e.message); }
+}
+
+/* ============ Historial (deshacer) ============ */
+function pushHistory(){ S.undo.push(JSON.stringify(S.data)); if(S.undo.length>60) S.undo.shift(); S.redo=[]; }
+function undo(){ if(!S.undo.length) return; S.redo.push(JSON.stringify(S.data)); S.data=JSON.parse(S.undo.pop()); scheduleSave(); renderAll(); }
+function redo(){ if(!S.redo.length) return; S.undo.push(JSON.stringify(S.data)); S.data=JSON.parse(S.redo.pop()); scheduleSave(); renderAll(); }
+function mutate(fn,o={}){
+  if(!o.noHistory) pushHistory();
+  fn(); scheduleSave();
+  if(!o.quiet) renderAll(o.skipRows);
+}
+
+/* ============ Lógica de días ============ */
+function ensureIncRow(D,k){
+  if(!D.rows.some(r=>r.motivo==='INC' && r.trabajado===k))
+    D.rows.push({id:uid(),motivo:'INC',otro:false,trabajado:k,compensado:'',auto:true});
+}
+function releaseIncRow(D,k){
+  const i=D.rows.findIndex(r=>r.motivo==='INC' && r.trabajado===k && r.auto);
+  if(i<0) return;
+  const r=D.rows[i];
+  if(!r.compensado) D.rows.splice(i,1);
+  else { r.auto=false; toast(`Se mantiene la fila INC del ${k.slice(8)}/${k.slice(5,7)} porque ya tiene fecha de compensado.`); }
+}
+function setCode(k,code){
+  const y=+k.slice(0,4), D=yd(y), old=D.codes[k];
+  if((old||'')===(code||'')) return;
+  if(code) D.codes[k]=code; else delete D.codes[k];
+  if(code==='INC') ensureIncRow(D,k);
+  if(old==='INC') releaseIncRow(D,k);
+}
+function setFest(k,on,patch){
+  const D=yd(+k.slice(0,4));
+  if(!on){ delete D.festivos[k]; return; }
+  D.festivos[k]=Object.assign(D.festivos[k]||{n:'',t:'',l:false}, patch||{});
+}
+const todayKey = () => dkey(new Date());
+function syncCH(r){
+  if(!S.data.settings.autoCH) return;
+  const old=r.auto_compensado, val=r.compensado;
+  if(old && old!==val){ const DD=yd(+old.slice(0,4)); if(DD.codes[old]==='CH') delete DD.codes[old]; r.auto_compensado=''; }
+  if(val){ const DD=yd(+val.slice(0,4)); if(!DD.codes[val]){ DD.codes[val]='CH'; r.auto_compensado=val; } }
+}
+/* fechas de compensado posteriores a hoy: previstas (azul claro) */
+function compSet(){
+  const t=todayKey(), s=new Set();
+  for(const Y of Object.values(S.data.years)) for(const r of Y.rows) if(r.compensado && r.compensado>t) s.add(r.compensado);
+  return s;
+}
+function dayInfo(k,planned){
+  const y=+k.slice(0,4), D=ydr(y), wd=(mkDate(k).getDay()+6)%7;
+  const code=D.codes[k], F=D.festivos[k], note=D.notes[k], isF=!!F;
+  const fut = code==='CH' && planned.has(k);
+  const cls=['day'];
+  if(code==='INC') cls.push('inc'); else if(fut) cls.push('lblue'); else if(code) cls.push('blue'); else if(wd>4||isF) cls.push('red');
+  if(code) cls.push('coded');
+  if(F) cls.push(F.l?'f-loc':F.t==='cat'?'f-cat':F.t==='nac'?'f-nac':'');
+  if(k===todayKey()) cls.push('today');
+  if(note) cls.push('note');
+  let t=fmtLong(k);
+  if(F) t+=' — '+(F.n||'Festivo')+(F.l?' (local)':F.t==='cat'?' (Cataluña)':F.t==='nac'?' (nacional)':'');
+  if(code) t+=' — '+codeName(code,y);
+  if(fut) t+=' (compensación prevista)';
+  if(note) t+='\n'+note;
+  return {cls:cls.filter(Boolean).join(' '), text: code || +k.slice(8), title:t};
+}
+function refreshCell(k){
+  const b=document.querySelector(`.day[data-d="${k}"]`); if(!b) return;
+  const i=dayInfo(k,compSet());
+  b.className=i.cls; b.textContent=i.text; b.title=i.title;
+}
+
+/* ============ Render ============ */
+function renderYearSelect(){
+  const now=new Date().getFullYear(), set=new Set(Object.keys(S.data.years).map(Number));
+  for(let y=now-2;y<=now+8;y++) set.add(y); set.add(S.year);
+  const arr=[...set].sort((a,b)=>a-b);
+  $('#ySel').innerHTML=arr.map(y=>`<option value="${y}" ${y===S.year?'selected':''}>${y}</option>`).join('');
+}
+function renderBrush(){
+  const y=S.year;
+  $('#brush').innerHTML = `<span class="lbl">Pincel (pinta o arrastra sobre varios días):</span>`+
+    CODES.map(c=>`<button class="chip ${S.brush===c.c?'on':''}" data-brush="${c.c}" title="${esc(c.n(y))}"><i class="sw ${swClass(c.c)}">${c.c}</i>${esc(c.n(y))}</button>`).join('')+
+    `<button class="chip ${S.brush==='FEST'?'on':''}" data-brush="FEST"><i class="sw red">F</i>Festivo</button>`+
+    `<button class="chip ${S.brush==='CLR'?'on':''}" data-brush="CLR"><i class="sw none">–</i>Borrar</button>`+
+    (S.brush?`<button class="chip" data-brush=""><i class="sw none">✕</i>Sin pincel</button>`:'');
+  $('#months').classList.toggle('painting',!!S.brush);
+}
+function renderCalendar(){
+  const y=S.year, planned=compSet(); let h='';
+  for(let m=0;m<12;m++){
+    const off=(new Date(y,m,1).getDay()+6)%7, n=new Date(y,m+1,0).getDate();
+    h+=`<section class="month"><h3>${MESES[m]}</h3><div class="grid">`+DOW.map(d=>`<div class="dow">${d}</div>`).join('');
+    for(let i=0;i<off;i++) h+='<i class="blank"></i>';
+    for(let d=1;d<=n;d++){
+      const k=key(y,m,d), i=dayInfo(k,planned);
+      h+=`<button type="button" class="${i.cls}" data-d="${k}" title="${esc(i.title)}">${i.text}</button>`;
+    }
+    h+='</div></section>';
+  }
+  $('#months').innerHTML=h;
+  $('#printTitle').textContent=`Cuadrante ${y}`;
+}
+function renderBalances(){
+  const y=S.year, D=ydr(y);
+  const defs=[['AP-',y-1],['V-',y-1],['AP',y],['V',y]];
+  let tot=0;
+  const rows=defs.map(([c,yy])=>{
+    const g=countCode(y,c), t=Math.round(+D.saldos[SALDO_KEY[c]]||0), q=t-g; tot+=q;
+    return `<tr><td><i class="sw blue">${c}</i> <small style="color:var(--muted)">${yy}</small></td>
+      <td><input type="number" step="1" min="0" value="${t}" data-sal="${SALDO_KEY[c]}" aria-label="Total ${c}"></td>
+      <td>${g}</td><td class="q ${q<0?'neg':''}">${q}</td></tr>`;
+  }).join('');
+  const pend=pending(y), pendAll=pendingAll(); tot+=pendAll;
+  const chRow=`<tr class="chrow"><td><i class="sw blue">CH</i> <small style="color:var(--muted)">pendientes</small></td>
+    <td colspan="2" class="mut">${pendAll>pend?`${pend} de ${y} · ${pendAll} en total`:'por compensar'}</td><td class="q">${pendAll}</td></tr>`;
+  $('#balances').innerHTML=`<h2>SALDO DE DÍAS</h2>
+    <table class="bal"><thead><tr><th></th><th>Total</th><th>Gastados</th><th>Quedan</th></tr></thead><tbody>${rows}${chRow}</tbody></table>
+    <div class="totals"><div class="big navy"><span>Total días disponibles (AP, V y CH)</span><b>${tot}</b></div></div>
+    <div class="row-actions"><button class="btn" id="bCarry" title="Trae los AP y V que sobraron de ${y-1} y sus compensaciones pendientes">Importar de ${y-1}</button></div>`;
+}
+const isPend = r => r.trabajado && !r.moved && (!r.compensado || r.compensado>todayKey());
+const pending = y => ydr(y).rows.filter(isPend).length;
+const pendingAll = () => Object.values(S.data.years).reduce((a,Y)=>a+Y.rows.filter(isPend).length,0);
+const rowCls = r => !r.compensado ? '' : (r.compensado>todayKey() ? 'r-prev' : 'r-comp');
+
+function renderRows(){
+  const y=S.year, D=ydr(y);
+  const patronTaken=D.rows.some(r=>r.motivo==='PATRON' && !r.carry);
+  const body=D.rows.map(r=>{
+    const custom = r.otro || (r.motivo && !PRESETS.includes(r.motivo));
+    const isP = r.motivo==='PATRON';
+    const mot = custom
+      ? `<div class="mot"><input type="text" class="otro" data-f="motivoTxt" value="${esc(r.motivo)}" placeholder="Escribe el motivo"><button class="del" data-back="${r.id}" title="Volver a la lista">↺</button></div>`
+      : `<select data-f="motivoSel" aria-label="Motivo">
+          <option value="" ${!r.motivo?'selected':''}>Motivo…</option>
+          <option value="INC" ${r.motivo==='INC'?'selected':''}>INC</option>
+          <option value="PATRON" ${isP?'selected':''} ${patronTaken&&!isP?'disabled':''}>PATRON</option>
+          <option value="__otro">✎ En blanco</option></select>`;
+    return `<tr data-id="${r.id}" class="${rowCls(r)}${r.moved?' moved':''}" ${r.moved?`title="Pendiente importada a ${r.moved}"`:''}>
+      <td>${mot}</td>
+      <td><input type="date" data-f="trabajado" value="${esc(r.trabajado)}" aria-label="Día trabajado" ${isP?'disabled title="PATRON: fijado al 2 de octubre"':''}></td>
+      <td><input type="date" data-f="compensado" value="${esc(r.compensado)}" aria-label="Día compensado"></td>
+      <td><button class="del" data-del="${r.id}" title="Eliminar fila" aria-label="Eliminar fila">${TRASH}</button></td></tr>`;
+  }).join('');
+  $('#comp').innerHTML=`<h2>COMPENSACIONES</h2>
+    <table class="comp"><thead><tr><th>Motivo</th><th>Trabajado</th><th>Compensado</th><th></th></tr></thead>
+    <tbody id="compBody">${body}</tbody></table>
+    ${D.rows.length?'':'<div class="empty">Sin filas todavía. Al marcar un día como INC se crea solo, o añade una a mano.</div>'}
+    <div class="row-actions"><button class="btn primary" id="bAddRow">+ Añadir fila</button><button class="btn" id="bSortRows">Ordenar por fecha</button></div>
+    <div class="legend"><span><i style="background:transparent"></i>Sin fecha de compensado</span><span><i style="background:var(--row-prev)"></i>Fecha posterior a hoy (prevista)</span><span><i style="background:var(--row-comp)"></i>Hoy o anterior (compensado)</span></div>`;
+}
+function renderFest(){
+  const y=S.year, D=ydr(y), ks=Object.keys(D.festivos).sort();
+  const items=ks.map(k=>{
+    const F=D.festivos[k], wd=(mkDate(k).getDay()+6)%7, cls=F.l?'loc':(F.t||'');
+    return `<div class="fest-item ${cls?'t-'+cls:''}">
+      <span class="d" title="${wd>4?'Cae en fin de semana':''}">${fmtShort(k)}${wd>4?' *':''}</span>
+      <input type="text" data-festname="${k}" value="${esc(F.n)}" placeholder="Festivo">
+      <button class="del" data-festdel="${k}" title="Quitar festivo" aria-label="Quitar festivo">${TRASH}</button></div>`;
+  }).join('');
+  $('#festBody').innerHTML=`<div class="fest-head"><span>Fecha</span><span>Festivo</span><span></span></div>
+    <div class="fest-list">${items||'<div class="empty">Aún no has indicado festivos para este año.</div>'}</div>
+    ${ks.some(k=>(mkDate(k).getDay()+6)%7>4)?'<div class="empty">* cae en sábado o domingo</div>':''}
+    <div class="fest-legend"><span class="n"><i></i>Nacional</span><span class="c"><i></i>Cataluña</span><span class="l"><i></i>Local</span></div>
+    <div class="fest-add"><input type="date" id="fDate" min="${y}-01-01" max="${y}-12-31" value="${y}-01-01"><input type="text" id="fName" placeholder="Nombre (opcional)">
+      <label><input type="checkbox" id="fLocal"> Festivo local</label><button class="btn primary" id="fAdd">Añadir</button></div>
+    <div class="row-actions"><button class="btn" id="fNat">+ Nacionales España</button><button class="btn" id="fCat">+ Cataluña</button></div>`;
+}
+function renderResumen(){
+  const y=S.year, D=ydr(y); let lab=0, fl=0;
+  for(let m=0;m<12;m++) for(let d=1,n=new Date(y,m+1,0).getDate();d<=n;d++){
+    const k=key(y,m,d), wd=(new Date(y,m,d).getDay()+6)%7, f=k in D.festivos;
+    if(wd<5){ if(f) fl++; else lab++; }
+  }
+  $('#resumen').innerHTML=`<h2>RESUMEN <small style="color:var(--muted);font-weight:600">${y}</small></h2>
+    <div class="stat"><span>Días laborables (L–V sin festivo)</span><b>${lab}</b></div>
+    <div class="stat"><span>Festivos entre semana</span><b>${fl}</b></div>
+    <div class="stat"><span>Días de incidencia (INC)</span><b>${countCode(y,'INC')}</b></div>
+    <div class="stat"><span>Compensación horaria (CH)</span><b>${countCode(y,'CH')}</b></div>
+    <div class="stat"><span>Semana Santa / Navidad</span><b>${countCode(y,'SS')} / ${countCode(y,'NV')}</b></div>
+    <div class="stat"><span>Compensaciones previstas (fecha posterior a hoy)</span><b>${D.rows.filter(r=>r.compensado&&r.compensado>todayKey()).length}</b></div>
+    <label class="stat" style="cursor:pointer"><span>Marcar CH al indicar fecha de compensado</span><input type="checkbox" id="optAutoCH" ${S.data.settings.autoCH?'checked':''}></label>`;
+}
+function renderTop(){
+  renderYearSelect(); $('#bUndo').disabled=!S.undo.length; $('#bRedo').disabled=!S.redo.length;
+  $('#bFolder').textContent = S.dir ? 'Carpeta ✓' : 'Carpeta'; $('#bFolder').style.display = hasFS ? '' : 'none';
+  setStatus(null);
+}
+function renderAll(skipRows){
+  if(ensureYear(S.year)) scheduleSave();
+  renderTop(); renderBrush(); renderCalendar(); renderBalances(); if(skipRows!=='rows') renderRows(); renderFest(); renderResumen();
+}
+
+/* ============ Ventana de día ============ */
+const pop=$('#pop'); let popDate=null;
+function closePop(){ pop.hidden=true; popDate=null; }
+function openPop(k,anchor){
+  popDate=k; const y=+k.slice(0,4), D=ydr(y), cur=D.codes[k], F=D.festivos[k], isF=!!F;
+  pop.innerHTML=`<div class="pop-h"><span>${esc(fmtLong(k))}</span><button data-pa="close" aria-label="Cerrar">×</button></div>
+    <div class="codes">${CODES.map(c=>`<button class="code ${c.c===cur?'sel':''}" data-code="${c.c}"><i class="sw ${swClass(c.c)}">${c.c}</i><span>${esc(c.n(y))}</span></button>`).join('')}
+      <button class="code" data-code=""><i class="sw none">–</i><span>Sin marcar</span></button></div>
+    <div class="line"><label><input type="checkbox" id="pFest" ${isF?'checked':''}> Festivo</label><input type="text" id="pFestName" placeholder="Nombre del festivo" value="${esc(F?F.n:'')}" ${isF?'':'disabled'}></div>
+    <div class="line"><label><input type="checkbox" id="pLoc" ${F&&F.l?'checked':''} ${isF?'':'disabled'}> Festivo local</label></div>
+    <div class="line"><input type="text" id="pNote" placeholder="Nota del día" value="${esc(D.notes[k]||'')}"></div>`;
+  pop.hidden=false;
+  const r=anchor.getBoundingClientRect(), w=pop.offsetWidth, h=pop.offsetHeight;
+  let left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8));
+  let top=r.bottom+6; if(top+h>innerHeight-8) top=Math.max(8,r.top-h-6);
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+}
+pop.addEventListener('click',e=>{
+  if(e.target.closest('[data-pa="close"]')) return closePop();
+  const b=e.target.closest('[data-code]');
+  if(b){ const k=popDate; closePop(); mutate(()=>setCode(k,b.dataset.code)); }
+});
+pop.addEventListener('change',e=>{
+  const k=popDate; if(!k) return;
+  const y=+k.slice(0,4);
+  if(e.target.id==='pFest'){ const on=e.target.checked, n=$('#pFestName').value.trim(); $('#pFestName').disabled=!on; $('#pLoc').disabled=!on; mutate(()=>setFest(k,on,{n})); }
+  else if(e.target.id==='pFestName'){ const n=e.target.value.trim(); mutate(()=>setFest(k,true,{n})); }
+  else if(e.target.id==='pLoc'){ const l=e.target.checked; mutate(()=>setFest(k,true,{l})); }
+  else if(e.target.id==='pNote'){ const v=e.target.value.trim(); mutate(()=>{ const D=yd(y); if(v) D.notes[k]=v; else delete D.notes[k]; }); }
+});
+document.addEventListener('pointerdown',e=>{ if(!pop.hidden && !pop.contains(e.target) && !e.target.closest('.day')) closePop(); });
+addEventListener('scroll',()=>{ if(!pop.hidden) closePop(); },{passive:true});
+
+/* ============ Eventos: calendario y pincel ============ */
+function applyBrush(k){
+  if(S.brush==='CLR') setCode(k,'');
+  else if(S.brush==='FEST') setFest(k,true,undefined);
+  else setCode(k,S.brush);
+}
+const months=$('#months');
+months.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.day'); if(!b||!S.brush) return;
+  e.preventDefault(); closePop(); S.painting=true; pushHistory(); applyBrush(b.dataset.d); scheduleSave(); refreshCell(b.dataset.d);
+});
+document.addEventListener('pointermove',e=>{
+  if(!S.painting) return;
+  const el=document.elementFromPoint(e.clientX,e.clientY), b=el&&el.closest&&el.closest('.day');
+  if(b){ const k=b.dataset.d; applyBrush(k); scheduleSave(); refreshCell(k); }
+});
+document.addEventListener('pointerup',()=>{ if(S.painting){ S.painting=false; renderAll(); } });
+months.addEventListener('click',e=>{
+  const b=e.target.closest('.day'); if(!b||S.brush) return;
+  openPop(b.dataset.d,b);
+});
+$('#brush').addEventListener('click',e=>{
+  const b=e.target.closest('[data-brush]'); if(!b) return;
+  S.brush = (S.brush===b.dataset.brush || !b.dataset.brush) ? null : b.dataset.brush; closePop(); renderBrush();
+});
+
+/* ============ Eventos: saldos ============ */
+$('#balances').addEventListener('change',e=>{
+  const k=e.target.dataset.sal; if(!k) return;
+  const v=Math.max(0,Math.round(parseFloat(e.target.value)||0)), y=S.year;
+  mutate(()=>{ yd(y).saldos[k]=v; });
+});
+$('#balances').addEventListener('click',e=>{
+  if(!e.target.closest('#bCarry')) return;
+  const y=S.year;
+  if(!S.data.years[y-1]) return toast(`No hay datos de ${y-1}.`);
+  const ap=quedan(y-1,'AP')+quedan(y-1,'AP-'), v=quedan(y-1,'V')+quedan(y-1,'V-');
+  let n=0;
+  mutate(()=>{
+    const D=yd(y), s=D.saldos; s.APprev=Math.max(0,ap); s.Vprev=Math.max(0,v);
+    const add=[];
+    for(const r of yd(y-1).rows) if(isPend(r)){
+      add.push({id:uid(),motivo:r.motivo,otro:r.otro,trabajado:r.trabajado,compensado:r.compensado,auto_compensado:r.auto_compensado||'',carry:true}); r.moved=y;
+    }
+    D.rows.unshift(...add); n=add.length;
+  });
+  toast(`AP- = ${fmt(Math.max(0,ap))}, V- = ${fmt(Math.max(0,v))} y ${n} compensaciones pendientes de ${y-1} añadidas al principio.`,'Deshacer',undo);
+});
+
+/* ============ Eventos: filas de compensación ============ */
+const comp=$('#comp');
+comp.addEventListener('change',e=>{
+  const tr=e.target.closest('tr[data-id]'), f=e.target.dataset.f; if(!tr||!f) return;
+  const y=S.year, id=tr.dataset.id;
+  if(f==='motivoSel' && e.target.value==='PATRON' && ydr(y).rows.some(x=>x.id!==id && x.motivo==='PATRON' && !x.carry)){
+    toast('PATRON solo se puede usar una vez al año.'); renderRows(); return;
+  }
+  let rerender=false;
+  mutate(()=>{
+    const D=yd(y), r=D.rows.find(x=>x.id===id); if(!r) return;
+    const v=e.target.value, pd=`${y}-10-02`;
+    if(f==='motivoSel'){
+      const wasP=r.motivo==='PATRON';
+      if(v==='__otro'){ r.otro=true; r.motivo=''; }
+      else { r.otro=false; r.motivo=v; if(v==='PATRON'){ r.trabajado=pd; r.auto=false; } }
+      if(wasP && v!=='PATRON' && r.trabajado===pd) r.trabajado='';
+      rerender=true;
+    } else if(f==='motivoTxt'){ r.motivo=v.trim(); }
+    else {
+      const val=isDate(v)?v:'';
+      r[f]=val;
+      if(f==='trabajado') r.auto=false;
+      if(f==='compensado') syncCH(r);
+    }
+    tr.className=rowCls(r);
+  },{skipRows:'rows'});
+  if(rerender){ renderRows(); const t=document.querySelector(`tr[data-id="${id}"] .otro`); if(t) t.focus(); }
+});
+comp.addEventListener('click',e=>{
+  const y=S.year;
+  const back=e.target.closest('[data-back]');
+  if(back){ mutate(()=>{ const r=yd(y).rows.find(x=>x.id===back.dataset.back); if(r){ r.otro=false; r.motivo=''; } }); return; }
+  const del=e.target.closest('[data-del]');
+  if(del){ mutate(()=>{ const D=yd(y), r=D.rows.find(x=>x.id===del.dataset.del);
+    if(r && r.auto_compensado){ const DD=yd(+r.auto_compensado.slice(0,4)); if(DD.codes[r.auto_compensado]==='CH') delete DD.codes[r.auto_compensado]; }
+    D.rows=D.rows.filter(x=>x.id!==del.dataset.del); }); return; }
+  if(e.target.closest('#bAddRow')){
+    const id=uid(); mutate(()=>{ yd(y).rows.push({id,motivo:'',otro:false,trabajado:'',compensado:''}); });
+    const el=document.querySelector(`tr[data-id="${id}"] select`); if(el) el.focus(); return;
+  }
+  if(e.target.closest('#bSortRows')){
+    mutate(()=>{ yd(y).rows.sort((a,b)=>(a.trabajado||'9999').localeCompare(b.trabajado||'9999')); });
+  }
+});
+
+/* ============ Eventos: festivos ============ */
+const festCard=$('#festBody');
+festCard.addEventListener('change',e=>{
+  if(e.target.dataset.festname){ const k=e.target.dataset.festname, n=e.target.value.trim(); mutate(()=>setFest(k,true,{n}),{skipRows:'rows'}); }
+  else if(e.target.dataset.festloc){ const k=e.target.dataset.festloc, l=e.target.checked; mutate(()=>setFest(k,true,{l}),{skipRows:'rows'}); }
+});
+festCard.addEventListener('click',e=>{
+  const y=S.year;
+  const del=e.target.closest('[data-festdel]');
+  if(del){ mutate(()=>setFest(del.dataset.festdel,false)); return; }
+  if(e.target.closest('#fAdd')){
+    const k=$('#fDate').value, n=$('#fName').value.trim(), l=$('#fLocal').checked;
+    if(!isDate(k)||+k.slice(0,4)!==y) return toast(`Elige una fecha de ${y}.`);
+    const patch={l}; if(n) patch.n=n;
+    mutate(()=>setFest(k,true,patch)); return;
+  }
+  const addList=(list,t)=>mutate(()=>{
+    const D=yd(y);
+    for(const [k,n] of list){ if(!(k in D.festivos)) D.festivos[k]={n,t,l:false}; else if(!D.festivos[k].t) D.festivos[k].t=t; }
+  });
+  if(e.target.closest('#fNat')) addList(natList(y),'nac');
+  if(e.target.closest('#fCat')){ addList(catList(y),'cat'); toast('Añadidos los festivos de Cataluña (incluye Viernes Santo y Lunes de Pascua). Los locales, a mano.'); }
+});
+$('#resumen').addEventListener('change',e=>{
+  if(e.target.id==='optAutoCH') mutate(()=>{ S.data.settings.autoCH=e.target.checked; },{noHistory:true,skipRows:'rows'});
+});
+
+/* ============ Eventos: cabecera ============ */
+function setYear(y){ S.year=y; closePop(); renderAll(); }
+$('#ySel').onchange=e=>setYear(+e.target.value);
+$('#yPrev').onclick=()=>setYear(S.year-1);
+$('#yNext').onclick=()=>setYear(S.year+1);
+$('#yToday').onclick=()=>setYear(new Date().getFullYear());
+$('#bUndo').onclick=undo; $('#bRedo').onclick=redo;
+$('#bFolder').onclick=()=>{ if(S.dir && S.dirNeedsReconnect) reconnectFolder(); else pickFolder(); };
+$('#bPrint').onclick=()=>window.print();
+$('#bExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(S.data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`cuadrante_${stamp()}.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('#bImport').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const d=normalize(JSON.parse(await f.text()));
+    if(!confirm('Esto reemplaza todos los datos actuales por los del archivo (se hace antes una copia de seguridad). ¿Continuar?')) return;
+    await backupNow(JSON.stringify(S.data,null,2),'antes de importar');
+    S.data=d; S.undo=[]; S.redo=[]; await saveNow(); renderAll(); toast('Datos importados.');
+  }catch(err){ toast('Archivo no válido: '+err.message); }
+};
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ closePop(); if(S.brush){ S.brush=null; renderBrush(); } return; }
+  const t=e.target.tagName; if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT') return;
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); }
+  else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); }
+});
+let lastDay=todayKey();
+setInterval(()=>{ if(todayKey()!==lastDay){ lastDay=todayKey(); renderAll(); } },60000);
+addEventListener('pagehide',()=>{ if(saveTimer) saveNow(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && saveTimer) saveNow(); });
+
+/* ============ Copias: ventana ============ */
+const dlg=$('#dlgBk');
+async function openBackups(){
+  $('#bkInfo').textContent = `Se crea una copia cada vez que abres el archivo y se conservan las ${MAX_BACKUPS} últimas (las más antiguas se borran solas).`;
+  const list=[];
+  (await idb.allBk().catch(()=>[])).forEach(b=>list.push({ts:b.ts,label:b.label,src:'navegador',size:b.json.length,json:b.json}));
+  if(S.dir && S.dirOk){
+    try{ for(const n of await dirBackupNames()){
+      const m=n.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)/); if(!m) continue;
+      list.push({ts:new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime(),label:'',src:'carpeta',name:n});
+    } }catch(e){}
+  }
+  list.sort((a,b)=>b.ts-a.ts);
+  $('#bkList').innerHTML=list.length?list.map((b,i)=>`<div class="bk"><div>${esc(fmtTs(b.ts))}<br><small>${b.src}${b.label?' · '+esc(b.label):''}</small></div><small>${b.size?Math.round(b.size/1024*10)/10+' KB':''}</small><button class="btn" data-restore="${i}">Restaurar</button></div>`).join(''):'<div class="empty">Todavía no hay copias.</div>';
+  dlg._list=list; dlg.showModal();
+}
+$('#bBackups').onclick=openBackups;
+$('#bkClose').onclick=()=>dlg.close();
+$('#bkNow').onclick=async()=>{ await backupNow(JSON.stringify(S.data,null,2),'manual'); toast('Copia creada.'); openBackups(); };
+$('#bkList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-restore]'); if(!b) return;
+  const it=dlg._list[+b.dataset.restore];
+  if(!confirm(`¿Restaurar la copia del ${fmtTs(it.ts)}? Antes se guardará una copia del estado actual.`)) return;
+  try{
+    let json=it.json;
+    if(!json){ const d=await S.dir.getDirectoryHandle('copias'); json=await (await (await d.getFileHandle(it.name)).getFile()).text(); }
+    const d=normalize(JSON.parse(json));
+    await backupNow(JSON.stringify(S.data,null,2),'antes de restaurar');
+    S.data=d; S.undo=[]; S.redo=[]; await saveNow(); renderAll(); dlg.close(); toast('Copia restaurada.');
+  }catch(err){ toast('No se pudo restaurar: '+err.message); }
+});
+
+/* ============ Avisos ============ */
+function toast(msg,actLabel,act){
+  const t=document.createElement('div'); t.className='toast'; t.append(msg);
+  if(actLabel){ const b=document.createElement('button'); b.textContent=actLabel; b.onclick=()=>{act();t.remove()}; t.append(b); }
+  $('#toasts').append(t); setTimeout(()=>t.remove(),actLabel?7000:4500);
+}
+
+/* ============ Arranque ============ */
+(async function init(){
+  let stored=null;
+  try{ await idb.open(); S.idbOk=true; stored=await idb.get('data'); S.dir=(await idb.get('dir'))||null; }catch(e){ console.warn(e); }
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  let fromFolder=null;
+  if(S.dir){
+    try{
+      if(await dirPerm(S.dir,false)){ S.dirOk=true; fromFolder=await dirReadMain(); }
+      else S.dirNeedsReconnect=true;
+    }catch(e){ S.dirNeedsReconnect=true; }
+  }
+  let loaded=null;
+  try{ if(fromFolder) loaded=normalize(JSON.parse(fromFolder)); }catch(e){ toast('El JSON de la carpeta no es válido, uso el del navegador.'); }
+  try{
+    if(stored){ const local=normalize(JSON.parse(stored));
+      if(!loaded || (local.updatedAt && loaded.updatedAt && local.updatedAt>loaded.updatedAt && !S.dirOk)) loaded=loaded||local; }
+  }catch(e){}
+  const existed=!!loaded;
+  S.data=loaded||newData();
+  if(existed) await backupNow(JSON.stringify(S.data,null,2),'apertura');
+  await saveNow();
+  showBanner(); renderAll();
+})();
+</script>
+</body>
+</html>
